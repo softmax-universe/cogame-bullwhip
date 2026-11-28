@@ -217,22 +217,24 @@ proc usesChatCompletions*(model: string): bool =
 
 proc completionText*(payload: JsonNode, requestedModel: string): string =
   ## Native and externally controlled seats parse the same received wire body.
+  if payload.kind != JObject:
+    raise newException(BullwhipError, "native completion requires an object")
   if usesChatCompletions(requestedModel):
-    if payload["choices"].kind != JArray or payload["choices"].len != 1:
+    if not payload.hasKey("choices") or payload["choices"].kind != JArray or payload["choices"].len != 1:
       raise newException(BullwhipError, "native Chat response requires one completion")
     let choice = payload["choices"][0]
-    if choice.kind != JObject or choice["message"].kind != JObject or
-        choice["message"]["content"].kind != JString:
+    if choice.kind != JObject or not choice.hasKey("message") or choice["message"].kind != JObject or
+        not choice["message"].hasKey("content") or choice["message"]["content"].kind != JString:
       raise newException(BullwhipError, "native Chat response requires text content")
     result = choice["message"]["content"].getStr()
   else:
-    if payload["content"].kind != JArray:
+    if not payload.hasKey("content") or payload["content"].kind != JArray:
       raise newException(BullwhipError, "native Messages response requires content blocks")
     for contentBlock in payload["content"]:
-      if contentBlock.kind != JObject or contentBlock["type"].kind != JString:
+      if contentBlock.kind != JObject or not contentBlock.hasKey("type") or contentBlock["type"].kind != JString:
         raise newException(BullwhipError, "native content block violates the completion schema")
       if contentBlock["type"].getStr() == "text":
-        if contentBlock["text"].kind != JString:
+        if not contentBlock.hasKey("text") or contentBlock["text"].kind != JString:
           raise newException(BullwhipError, "native text content must be text")
         result.add(contentBlock["text"].getStr())
 
