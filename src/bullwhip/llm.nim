@@ -375,6 +375,8 @@ proc parseProposal*(text: string, observation: JsonNode): Proposal =
   let last = text.rfind('}')
   if first < 0 or last <= first:
     return Proposal(kind: pkRejected, reason: "no JSON object in response")
+  if text.find('{', last + 1) >= 0:
+    return Proposal(kind: pkRejected, reason: "incomplete JSON object")
   let body = text[first .. last]
   var parser: JsonParser
   parser.open(newStringStream(body), "player response")
