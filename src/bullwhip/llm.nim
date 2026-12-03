@@ -64,7 +64,7 @@ proc parseScriptKind*(text: string): ScriptKind =
 proc newLlmClient*(config: GameConfig): LlmClient =
   result = LlmClient(
     model: (if config.hostedModel.len > 0: config.hostedModel
-      else: getEnv("COWORLD_LLM_MODEL", "anthropic/claude-haiku-4.5")),
+      else: getEnv("COWORLD_LLM_MODEL", "anthropic/claude-haiku-5.5")),
     sidecarEndpoint: getEnv("COWORLD_LLM_ENDPOINT").strip().strip(chars = {'/'}, leading = false),
     maxOutputTokens: config.maxOutputTokens,
     temperature: parseFloat(getEnv("COWORLD_LLM_TEMPERATURE", "1")))
