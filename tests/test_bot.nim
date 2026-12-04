@@ -135,7 +135,7 @@ suite "scripted baselines":
         "Here is my order: {\"order\":7}", "{\"order\":7} thanks",
         "```yaml\n{\"order\":7}\n```", "```json\n{\"order\":7}\n```\nextra",
         "no JSON", "{not valid}", "{\"order\":\"Inf\"}",
-        "{\"order\":15}\n{\"order\":4}\n{\"order\":9}"]:
+        "{\"order\":15}\n{\"order\":4}\n{\"order\":9}", "{\"order\":4}\n{\"order\":"]:
       check parseProposal(text, observation).kind == pkRejected
     var long = ""
     for index in 0 ..< 700:

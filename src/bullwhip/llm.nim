@@ -7,7 +7,7 @@
 ## credentials and direct provider transports are not part of this runtime.
 
 import
-  std/[base64, json, math, monotimes, options, os, parsejson, sets, strutils, tables, unicode],
+  std/[base64, json, math, monotimes, options, os, parsejson, sets, streams, strutils, tables, unicode],
   bitworld/[decision_trajectory, native_http, native_stop],
   native_batch,
   sim,
@@ -393,11 +393,29 @@ proc parseProposal*(text: string, observation: JsonNode): Proposal =
   let unwrapped = unwrapMarkdownJsonFence(text)
   if not unwrapped.ok or not unwrapped.body.startsWith("{"):
     return Proposal(kind: pkRejected, reason: "response must be a single JSON object")
-  var payload: JsonNode
-  try:
-    payload = parseJson(unwrapped.body)
-  except JsonParsingError as error:
-    return Proposal(kind: pkRejected, reason: error.msg)
+  var parser: JsonParser
+  parser.open(newStringStream(unwrapped.body), "player response")
+  defer: parser.close()
+  # The event parser accepts consecutive roots; DOM conversion requires one.
+  var depth = 0
+  var complete = false
+  while true:
+    parser.next()
+    if parser.kind == jsonError:
+      return Proposal(kind: pkRejected, reason: parser.errorMsg())
+    if parser.kind == jsonEof:
+      if not complete:
+        return Proposal(kind: pkRejected, reason: "incomplete JSON object")
+      break
+    if complete:
+      return Proposal(kind: pkRejected, reason: "expected one JSON object")
+    case parser.kind
+    of jsonObjectStart, jsonArrayStart: inc depth
+    of jsonObjectEnd, jsonArrayEnd:
+      dec depth
+      if depth == 0: complete = true
+    else: discard
+  let payload = parseJson(unwrapped.body)
   if payload.kind != JObject or not payload.hasKey("order"):
     return Proposal(kind: pkRejected, reason: "no order in response")
   let node = payload["order"]
