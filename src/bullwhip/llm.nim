@@ -219,9 +219,12 @@ proc requestFor(client: LlmClient, system, user: string, slot: int): NativeReque
   result.headers["anthropic-version"] = AnthropicVersion
   result.headers["X-Coworld-Player-Slot"] = $slot
   result.url = client.sidecarEndpoint & "/v1/messages"
-  result.body = $(%*{"model": client.model, "max_tokens": client.maxOutputTokens,
+  var body = %*{"model": client.model, "max_tokens": client.maxOutputTokens,
     "temperature": client.temperature, "system": system,
-    "messages": [{"role": "user", "content": user}]})
+    "messages": [{"role": "user", "content": user}]}
+  if client.model == "anthropic/claude-haiku-5.5":
+    body["thinking"] = %*{"type": "disabled"}
+  result.body = $body
 
 proc textOf(client: LlmClient, response: NativeHttpResponse,
     evidence: var DecisionAttempt): string =
